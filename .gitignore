@@ -1,5 +1,8 @@
 No2Log.xcodeproj
 .DS_Store
 build/
-screenshots/
 Resources/Info.plist
+fastlane/.env
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/README.md

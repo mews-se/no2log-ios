@@ -1,0 +1,37 @@
+One tap logs a toilet visit. No2 Log does the counting: how often you go, at what time of day, and how long you usually go in between.
+
+There is no account, there are no ads and there is nothing to buy. The app makes no network connections, so the log stays on your iPhone.
+
+LOG
+• One big button: tap it and the visit is saved with the time
+• Undo right after a tap, or add a visit you forgot
+• The last seven days, your current streak and your average per day
+
+TIMELINE
+• Every visit, month by month, to edit or delete
+
+STATISTICS
+• For a week, a month, a year, all time or dates you pick
+• Every visit on a 24 hour dial, so you see your hours at a glance
+• When the first visit of the day usually comes, and how much later on weekends
+• The week as a timetable
+• The typical time between visits, days by count and the trend
+• A visit keeps the time of day it had where you were, also when you travel
+
+USELESS FACTS
+• How many bathtubs you have flushed, in Europe and in the US
+• How much time went to the phone
+• Which of the day's 24 hours you have ticked off, and a few more
+• Too silly? Turn them off in Settings
+
+IF YOU KEEP TRACK FOR A REASON
+With IBS, Crohn's disease or ulcerative colitis, how often you go and when can be worth writing down. No2 Log makes that one tap, and you can show the statistics or bring the exported file when you see your doctor.
+
+It logs the time of each visit and nothing else, so pain, blood and what it looked like still belong in a symptom diary. The app makes no diagnosis and gives no advice. Ask a doctor about symptoms and before you change any treatment.
+
+YOUR DATA
+• Export the log as a plain text file whenever you like, and import it again
+• Delete single visits or the whole log
+• Nothing is collected
+
+No2 Log is free and open source under the MIT licence. It is made by the same developer as EVLog and WallConnectorLog.
