@@ -3,6 +3,9 @@
 An iPhone app that logs toilet visits and shows what they add up to. One tap logs a visit. There is
 no account, nothing to buy and no network traffic: the log stays on the phone.
 
+It is on its way to the App Store. Support and the privacy policy are on
+[no2log.martinstockzell.se](https://no2log.martinstockzell.se/).
+
 - **Log**: the button, the last seven days, the current streak and the average per day. Undo right
   after a tap, or add a visit you forgot.
 - **Timeline**: every visit by month, to edit or delete.
@@ -33,3 +36,7 @@ a trip. All statistics follow that clock. The backup file has one visit per line
 time
 2026-06-23T07:31:05+02:00
 ```
+
+## License
+
+[MIT](LICENSE)
