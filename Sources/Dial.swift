@@ -10,7 +10,12 @@ struct Dial: View {
         ZStack {
             Canvas { context, size in
                 let center = CGPoint(x: size.width / 2, y: size.height / 2)
-                let radius = min(size.width, size.height) / 2 - 26
+                let labels = [0, 6, 12, 18].map { hour in
+                    (hour: hour, text: context.resolve(Text(Fmt.hour(hour)).font(.caption.weight(.medium)).foregroundStyle(.secondary)))
+                }
+                // "6 PM" is wider than "18", so the ring gives way to what the clock needs
+                let widest = labels.map { $0.text.measure(in: size).width }.max() ?? 0
+                let radius = min(size.width, size.height) / 2 - max(26, widest + 9)
                 let ring = CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
                 let amber = GraphicsContext.Shading.linearGradient(
                     Gradient(colors: [Color.amberTop, Color.amberBottom]),
@@ -32,9 +37,10 @@ struct Dial: View {
                     context.stroke(spoke, with: value == 0 ? .color(.secondary.opacity(0.4)) : amber,
                                    style: StrokeStyle(lineWidth: value == 0 ? 2.5 : radius * 0.045, lineCap: .round))
                 }
-                for hour in [0, 6, 12, 18] {
-                    context.draw(Text(Fmt.hour(hour)).font(.caption.weight(.medium)).foregroundStyle(.secondary),
-                                 at: point(CGFloat(hour) / 24, radius + 16))
+                for (hour, text) in labels {
+                    let aside = hour % 12 == 6
+                    context.draw(text, at: point(CGFloat(hour) / 24, radius + (aside ? 9 : 16)),
+                                 anchor: !aside ? .center : hour == 6 ? .leading : .trailing)
                 }
             }
             // drawn to measure, larger text would not fit
