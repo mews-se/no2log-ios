@@ -1,4 +1,4 @@
-# <img src="Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" alt="" width="40"> No2 Log
+# <img src="assets/icon-180.png" alt="" width="40"> No2 Log
 
 An iPhone app that logs toilet visits and shows what they add up to. One tap logs a visit. There is
 no account, nothing to buy and no network traffic: the log stays on the phone.
@@ -25,7 +25,7 @@ open No2Log.xcodeproj
 ```
 
 Debug builds take `-demo` as a launch argument, which opens the app on two made-up years kept in
-memory. The app icon is drawn by `tools/icon.swift`; the command is in the file.
+memory.
 
 ## The data
 
