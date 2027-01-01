@@ -1,5 +1,5 @@
 import XCTest
-@testable import PoopLog
+@testable import No2Log
 
 final class StatsTests: XCTestCase {
     private func wall(_ text: String) -> Date {

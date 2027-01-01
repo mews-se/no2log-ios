@@ -1,4 +1,4 @@
-# <img src="Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" alt="" width="40"> Poop Log
+# <img src="Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" alt="" width="40"> No2Log
 
 An iPhone app that logs toilet visits and shows what they add up to. One tap logs a visit. There is
 no account, nothing to buy and no network traffic: the log stays on the phone.
@@ -18,7 +18,7 @@ and not checked in:
 
 ```
 xcodegen generate
-open PoopLog.xcodeproj
+open No2Log.xcodeproj
 ```
 
 Debug builds take `-demo` as a launch argument, which opens the app on two made-up years kept in

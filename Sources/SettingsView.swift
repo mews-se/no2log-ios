@@ -21,7 +21,7 @@ struct SettingsView: View {
             Form {
                 Section {
                     ShareLink(item: BackupFile(text: Backup.write(visits)),
-                              preview: SharePreview("Poop Log, \(Fmt.count(visits.count, "visit", "visits"))")) {
+                              preview: SharePreview("No2Log, \(Fmt.count(visits.count, "visit", "visits"))")) {
                         Label("Export", systemImage: "square.and.arrow.up")
                     }
                     .disabled(visits.isEmpty)
@@ -56,7 +56,7 @@ struct SettingsView: View {
                         Logo()
                             .frame(width: 72, height: 72)
                             .padding(.bottom, 6)
-                        Text("Poop Log")
+                        Text("No2Log")
                             .font(.title3.weight(.semibold))
                         Text(version)
                             .font(.footnote)

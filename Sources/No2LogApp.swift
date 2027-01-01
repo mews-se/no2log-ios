@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 @main
-struct PoopLogApp: App {
+struct No2LogApp: App {
     private let container: ModelContainer = {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-demo") { return Demo.container() }

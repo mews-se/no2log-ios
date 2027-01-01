@@ -43,7 +43,7 @@ struct LogView: View {
                 .padding(.bottom, 16)
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Poop Log")
+            .navigationTitle("No2 Log")
             .toolbar {
                 Button("Log an earlier visit", systemImage: "clock.arrow.circlepath") { adding = true }
             }

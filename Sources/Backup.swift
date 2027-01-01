@@ -44,6 +44,6 @@ struct BackupFile: Transferable {
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .commaSeparatedText) { Data($0.text.utf8) }
-            .suggestedFileName("poop-log.csv")
+            .suggestedFileName("no2log.csv")
     }
 }
