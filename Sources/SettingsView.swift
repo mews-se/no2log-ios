@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \Visit.date) private var visits: [Visit]
 
+    @AppStorage("uselessFacts") private var uselessFacts = true
     @State private var importing = false
     @State private var importResult: String?
     @State private var confirmingDelete = false
@@ -19,6 +20,14 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Toggle("Useless facts", isOn: $uselessFacts)
+                } header: {
+                    Text("Statistics")
+                } footer: {
+                    Text("The less serious part at the bottom of every period.")
+                }
+
                 Section {
                     ShareLink(item: BackupFile(text: Backup.write(visits)),
                               preview: SharePreview("No2 Log, \(Fmt.count(visits.count, "visit", "visits"))")) {

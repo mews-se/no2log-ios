@@ -2,6 +2,7 @@ import Charts
 import SwiftUI
 
 struct PeriodView: View {
+    @AppStorage("uselessFacts") private var uselessFacts = true
     let period: Period
     private let stats: Stats
     private let previous: Stats?
@@ -43,7 +44,7 @@ struct PeriodView: View {
                     between
                     days
                     trend
-                    facts
+                    if uselessFacts { facts }
                     upcoming
                 }
             }
