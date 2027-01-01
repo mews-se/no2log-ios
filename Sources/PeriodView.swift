@@ -29,8 +29,14 @@ struct PeriodView: View {
                 if stats.count == 0 {
                     ContentUnavailableView("Nothing logged in this period", systemImage: "circle.dashed")
                 } else {
-                    Dial(halfHours: stats.halfHours, count: stats.count)
-                        .frame(maxWidth: 330)
+                    VStack(spacing: 10) {
+                        Dial(halfHours: stats.halfHours, count: stats.count)
+                            .frame(maxWidth: 330)
+                        Text("Each line is half an hour. The longer it is, the more visits.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
                     figures
                     rhythm
                     timetable
