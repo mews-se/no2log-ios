@@ -1,9 +1,12 @@
 import SwiftUI
 
+extension Color {
+    static let amberTop = Color(red: 1, green: 0.78, blue: 0.28)
+    static let amberBottom = Color(red: 0.72, green: 0.40, blue: 0.10)
+}
+
 extension LinearGradient {
-    static let amber = LinearGradient(
-        colors: [Color(red: 1, green: 0.78, blue: 0.28), Color(red: 0.72, green: 0.40, blue: 0.10)],
-        startPoint: .top, endPoint: .bottom)
+    static let amber = LinearGradient(colors: [.amberTop, .amberBottom], startPoint: .top, endPoint: .bottom)
 }
 
 // three lines of a log, stacked, with a curl on top

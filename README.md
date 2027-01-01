@@ -6,8 +6,9 @@ no account, nothing to buy and no network traffic: the log stays on the phone.
 - **Log**: the button, the last seven days, the current streak and the average per day. Undo right
   after a tap, or add a visit you forgot.
 - **Timeline**: every visit by month, to edit or delete.
-- **Statistics**: all time, or by week, month, year or a span you pick. Totals, longest streak and
-  break, time of day, office hours and weekends, full moons and holidays.
+- **Statistics**: all time, or by week, month, year or a span you pick. Every visit on a 24 hour
+  dial, when the first of the day usually comes and how much later on weekends, the week as a
+  timetable, how long you go between visits, days by count and the trend.
 - **Settings**: export and import the log as a text file.
 
 ## Building

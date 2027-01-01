@@ -15,19 +15,19 @@ enum Demo {
         }
     }
 
-    private static let hourWeights = [1, 1, 0, 1, 1, 2, 10, 60, 34, 20, 14, 9, 8, 7, 5, 4, 8, 14, 8, 4, 3, 4, 7, 3]
-
     @MainActor
     static func container() -> ModelContainer {
         let container = try! ModelContainer(for: Visit.self,
                                             configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         var random = Generator()
-        let hours = hourWeights.enumerated().flatMap { Array(repeating: $0.offset, count: $0.element) }
         let now = Date.wallNow
         for day in now.day - 730...now.day {
             let count = [0, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4].randomElement(using: &random)!
-            for _ in 0..<count {
-                let minute = hours.randomElement(using: &random)! * 60 + Int.random(in: 0..<60, using: &random)
+            // up around half past seven, an hour and a half later on weekends
+            let morning = Date(day: day).weekday < 5 ? 450 : 540
+            let spread = (0..<4).map { _ in Int.random(in: -50...50, using: &random) }.reduce(0, +) / 2
+            for visit in 0..<count {
+                let minute = visit == 0 ? morning + spread : Int.random(in: 600..<1420, using: &random)
                 let wall = Date(day: day).addingTimeInterval(TimeInterval(minute * 60))
                 if wall < now { container.mainContext.insert(Visit(wall: wall)) }
             }

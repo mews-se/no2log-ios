@@ -30,7 +30,9 @@ struct LogView: View {
                         }
                     }
                     .font(.headline)
-                    .frame(height: 30)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(minHeight: 30)
                     .padding(.top, 26)
                     Spacer()
                     WeekStrip(stats: stats)
@@ -110,8 +112,11 @@ private struct Tile: View {
                 .monospacedDigit()
             Text(label)
                 .font(.footnote)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(.secondary)
         }
+        .padding(.horizontal, 6)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))

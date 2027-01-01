@@ -7,8 +7,37 @@ struct Period: Hashable {
     let interval: DateInterval?
     // what one bar in the chart stands for
     let step: Calendar.Component
+    // the week, month or year this is, if it is one
+    var unit: Calendar.Component?
 
     static let all = Period(title: "All time", interval: nil, step: .month)
+
+    init(title: String, interval: DateInterval?, step: Calendar.Component) {
+        self.title = title
+        self.interval = interval
+        self.step = step
+    }
+
+    init(_ unit: Calendar.Component, _ interval: DateInterval) {
+        switch unit {
+        case .weekOfYear:
+            let week = Calendar.wall.component(.weekOfYear, from: interval.start)
+            title = "Week \(week), \(Calendar.wall.component(.yearForWeekOfYear, from: interval.start))"
+        case .year:
+            title = Fmt.year(interval.start)
+        default:
+            title = Fmt.month(interval.start)
+        }
+        self.interval = interval
+        self.unit = unit
+        step = unit == .year ? .month : .day
+    }
+
+    var previous: Period? {
+        guard let unit, let interval,
+              let before = Calendar.wall.date(byAdding: unit, value: -1, to: interval.start) else { return nil }
+        return Period(unit, DateInterval(start: before, end: interval.start))
+    }
 }
 
 struct StatsView: View {
@@ -43,7 +72,7 @@ struct StatsView: View {
             }
             .navigationTitle("Statistics")
             .navigationDestination(for: Period.self) { period in
-                PeriodView(period: period, stats: Stats(visits.map(\.stamp), in: period.interval))
+                PeriodView(period: period, stamps: visits.map(\.stamp))
             }
         }
     }
@@ -109,17 +138,6 @@ struct StatsView: View {
     private func periods(_ stamps: [Stamp]) -> [Period] {
         let calendar = Calendar.wall
         let intervals = Set(stamps.compactMap { calendar.dateInterval(of: granularity.component, for: $0.wall) })
-        return intervals.sorted { $0.start > $1.start }.map { interval in
-            switch granularity {
-            case .week:
-                let week = calendar.component(.weekOfYear, from: interval.start)
-                let year = calendar.component(.yearForWeekOfYear, from: interval.start)
-                return Period(title: "Week \(week), \(year)", interval: interval, step: .day)
-            case .month, .custom:
-                return Period(title: Fmt.month(interval.start), interval: interval, step: .day)
-            case .year:
-                return Period(title: Fmt.year(interval.start), interval: interval, step: .month)
-            }
-        }
+        return intervals.sorted { $0.start > $1.start }.map { Period(granularity.component, $0) }
     }
 }

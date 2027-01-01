@@ -29,11 +29,11 @@ struct Stats {
 
     // MARK: runs of days
 
-    private func longestRun(where test: (Int) -> Bool) -> Range<Int>? {
+    var longestStreak: Range<Int>? {
         var best = 0..<0
         var start = days.lowerBound
         for day in days {
-            guard test(day) else {
+            guard perDay[day] != nil else {
                 start = day + 1
                 continue
             }
@@ -42,54 +42,90 @@ struct Stats {
         return best.isEmpty ? nil : best
     }
 
-    var longestStreak: Range<Int>? { longestRun { perDay[$0] != nil } }
-    var longestBreak: Range<Int>? { longestRun { perDay[$0] == nil } }
-
     var currentStreak: Int {
         days.reversed().prefix { perDay[$0] != nil }.count
     }
 
-    var busiestDay: (day: Int, count: Int)? {
-        perDay.max { ($0.value, -$0.key) < ($1.value, -$1.key) }.map { (day: $0.key, count: $0.value) }
+    // how many days had none, one, two, and three or more
+    var daySpread: [Int] {
+        days.reduce(into: [0, 0, 0, 0]) { $0[min(perDay[$1] ?? 0, 3)] += 1 }
     }
 
-    var shortestGap: (seconds: TimeInterval, wall: Date)? {
-        zip(stamps, stamps.dropFirst())
-            .map { (seconds: $1.date.timeIntervalSince($0.date), wall: $1.wall) }
-            .min { $0.seconds < $1.seconds }
+    // MARK: the clock
+
+    // from midnight
+    var halfHours: [Int] {
+        stamps.reduce(into: Array(repeating: 0, count: 48)) { $0[$1.wall.secondOfDay / 1800] += 1 }
     }
 
-    // MARK: time of day
-
-    var hours: [Int] {
-        stamps.reduce(into: Array(repeating: 0, count: 24)) { $0[$1.wall.secondOfDay / 3600] += 1 }
+    // a row per weekday from monday, a column per hour
+    var timetable: [[Int]] {
+        stamps.reduce(into: Array(repeating: Array(repeating: 0, count: 24), count: 7)) {
+            $0[$1.wall.weekday][$1.wall.secondOfDay / 3600] += 1
+        }
     }
 
-    // monday first
-    var weekdays: [Int] {
-        stamps.reduce(into: Array(repeating: 0, count: 7)) { $0[$1.wall.weekday] += 1 }
+    // MARK: the first visit of the day
+
+    // a visit before four is the end of the evening before, not the start of a day
+    private var firstVisits: [Int: Int] {
+        stamps.reduce(into: [:]) { first, stamp in
+            let second = stamp.wall.secondOfDay
+            if second >= 4 * 3600 { first[stamp.wall.day] = min(first[stamp.wall.day] ?? second, second) }
+        }
     }
 
-    // the night belongs to the evening before, so the clock turns at four
-    private static func sinceFour(_ stamp: Stamp) -> Int { (stamp.wall.secondOfDay + 20 * 3600) % 86400 }
-
-    var earliest: Date? { stamps.min { Self.sinceFour($0) < Self.sinceFour($1) }?.wall }
-    var latest: Date? { stamps.max { Self.sinceFour($0) < Self.sinceFour($1) }?.wall }
-
-    // needs three of a kind before it says anything
-    var commonMinute: (wall: Date, count: Int)? {
-        let minutes = stamps.reduce(into: [Int: Int]()) { $0[$1.wall.secondOfDay / 60, default: 0] += 1 }
-        guard let top = minutes.max(by: { ($0.value, -$0.key) < ($1.value, -$1.key) }), top.value >= 3 else { return nil }
-        return (Date(day: 0).addingTimeInterval(TimeInterval(top.key) * 60), top.value)
+    var rhythm: Rhythm {
+        let first = firstVisits
+        return Rhythm(times: first.values.sorted(), days: days.count,
+                      weekday: Self.median(first.filter { Date(day: $0.key).weekday < 5 }.map { Double($0.value) }),
+                      weekend: Self.median(first.filter { Date(day: $0.key).weekday >= 5 }.map { Double($0.value) }))
     }
 
-    var nightCount: Int { hours[0..<5].reduce(0, +) }
+    struct Rhythm {
+        // seconds into the day, earliest first
+        let times: [Int]
+        let days: Int
+        let weekday: Double?
+        let weekend: Double?
 
-    var workCount: Int {
-        stamps.filter { $0.wall.weekday < 5 && (9..<17).contains($0.wall.secondOfDay / 3600) }.count
+        // the time when this share of all days, those without a visit included, have had their first
+        func time(by share: Double) -> Int? {
+            let index = Int((share * Double(days)).rounded(.up)) - 1
+            return times.indices.contains(index) ? times[index] : nil
+        }
+
+        // the middle half of the first visits
+        var window: ClosedRange<Int>? {
+            guard times.count >= 4 else { return nil }
+            return times[(times.count + 3) / 4 - 1]...times[(times.count * 3 + 3) / 4 - 1]
+        }
+
+        // positive when weekends start later
+        var weekendShift: Double? {
+            guard let weekday, let weekend else { return nil }
+            return weekend - weekday
+        }
     }
 
-    var weekendCount: Int { weekdays[5...].reduce(0, +) }
+    // MARK: between visits
+
+    struct Gap {
+        let seconds: TimeInterval
+        // when the wait was over
+        let end: Date
+    }
+
+    var gaps: [Gap] {
+        zip(stamps, stamps.dropFirst()).map { Gap(seconds: $1.date.timeIntervalSince($0.date), end: $1.wall) }
+    }
+
+    static func median(_ values: [Double]) -> Double? {
+        guard !values.isEmpty else { return nil }
+        let sorted = values.sorted()
+        let middle = sorted.count / 2
+        return sorted.count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+    }
 
     // MARK: over time
 
@@ -101,8 +137,10 @@ struct Stats {
         let counts = Dictionary(grouping: stamps) { calendar.dateInterval(of: step, for: $0.wall)?.start ?? $0.wall }
         var bars: [Bar] = []
         while start < span.end {
-            bars.append(Bar(start: start, count: counts[start]?.count ?? 0))
             guard let next = calendar.date(byAdding: step, value: 1, to: start) else { break }
+            // only the days that count, so a month half logged is not half as high
+            let logged = days.clamped(to: start.day..<next.day).count
+            bars.append(Bar(start: start, count: counts[start]?.count ?? 0, days: logged))
             start = next
         }
         return bars
@@ -111,49 +149,9 @@ struct Stats {
     struct Bar: Identifiable {
         let start: Date
         let count: Int
+        let days: Int
         var id: Date { start }
-    }
-
-    // MARK: dates to remember
-
-    var fullMoonCount: Int {
-        Moon.fullMoonDays(in: days).reduce(0) { $0 + (perDay[$1] ?? 0) }
-    }
-
-    var occasions: [(name: String, count: Int)] {
-        Occasion.allCases.compactMap { occasion in
-            let count = perDay.filter { occasion.falls(on: $0.key) }.reduce(0) { $0 + $1.value }
-            return count > 0 ? (occasion.rawValue, count) : nil
-        }
-    }
-}
-
-enum Occasion: String, CaseIterable {
-    case newYearsDay = "New Year's Day"
-    case valentines = "Valentine's Day"
-    case aprilFools = "April Fools' Day"
-    case midsummer = "Midsummer Eve"
-    case halloween = "Halloween"
-    case christmasEve = "Christmas Eve"
-    case christmasDay = "Christmas Day"
-    case newYearsEve = "New Year's Eve"
-    case friday13 = "Friday the 13th"
-
-    func falls(on day: Int) -> Bool {
-        let date = Date(day: day)
-        let parts = Calendar.wall.dateComponents([.month, .day], from: date)
-        let monthDay = (parts.month ?? 0, parts.day ?? 0)
-        switch self {
-        case .newYearsDay: return monthDay == (1, 1)
-        case .valentines: return monthDay == (2, 14)
-        case .aprilFools: return monthDay == (4, 1)
-        case .midsummer: return monthDay.0 == 6 && (19...25).contains(monthDay.1) && date.weekday == 4
-        case .halloween: return monthDay == (10, 31)
-        case .christmasEve: return monthDay == (12, 24)
-        case .christmasDay: return monthDay == (12, 25)
-        case .newYearsEve: return monthDay == (12, 31)
-        case .friday13: return monthDay.1 == 13 && date.weekday == 4
-        }
+        var perDay: Double { days == 0 ? 0 : Double(count) / Double(days) }
     }
 }
 

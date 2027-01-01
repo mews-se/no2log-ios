@@ -32,10 +32,6 @@ enum Fmt {
         date.formatted(base.month(.wide).year())
     }
 
-    static func monthName(_ date: Date) -> String {
-        date.formatted(base.month(.wide))
-    }
-
     static func shortMonth(_ date: Date) -> String {
         date.formatted(base.month(.abbreviated))
     }
@@ -48,10 +44,8 @@ enum Fmt {
         Date(day: 0).addingTimeInterval(TimeInterval(hour) * 3600).formatted(base.hour())
     }
 
-    static func hourSpan(_ hour: Int) -> String {
-        let start = Date(day: 0).addingTimeInterval(TimeInterval(hour) * 3600)
-        let style = Date.IntervalFormatStyle(locale: .app, calendar: .wall, timeZone: .gmt).hour()
-        return (start..<start.addingTimeInterval(3600)).formatted(style)
+    static func clock(_ second: Int) -> String {
+        time(Date(day: 0).addingTimeInterval(TimeInterval(second)))
     }
 
     static func weekday(_ weekday: Int) -> String {
@@ -61,7 +55,9 @@ enum Fmt {
     static func days(_ days: Range<Int>, year: Bool) -> String {
         let format = year ? fullDay : shortDay
         let first = Date(day: days.lowerBound), last = Date(day: days.upperBound - 1)
-        return days.count == 1 ? format(first) : "\(format(first)) – \(format(last))"
+        // a line may break after the dash, not inside a date
+        let text = [first, last].map { format($0).replacingOccurrences(of: " ", with: "\u{a0}") }
+        return days.count == 1 ? text[0] : "\(text[0])\u{a0}– \(text[1])"
     }
 
     static func decimal(_ value: Double) -> String {
