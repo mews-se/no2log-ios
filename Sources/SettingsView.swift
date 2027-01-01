@@ -10,13 +10,6 @@ struct SettingsView: View {
     @State private var importResult: String?
     @State private var confirmingDelete = false
 
-    private var version: String {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? ""
-        let build = info?["CFBundleVersion"] as? String ?? ""
-        return "\(short) (\(build))"
-    }
-
     var body: some View {
         NavigationStack {
             Form {
@@ -61,23 +54,7 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    VStack(spacing: 4) {
-                        Logo()
-                            .frame(width: 72, height: 72)
-                            .padding(.bottom, 6)
-                        Text("No2 Log")
-                            .font(.title3.weight(.semibold))
-                        Text(version)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        Text("No account, no ads, nothing to buy. The log stays on this phone.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding(.top, 6)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
+                    NavigationLink("About No2 Log") { AboutView() }
                 }
             }
             .navigationTitle("Settings")
