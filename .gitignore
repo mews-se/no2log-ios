@@ -1,0 +1,5 @@
+PoopLog.xcodeproj
+.DS_Store
+build/
+screenshots/
+Resources/Info.plist
