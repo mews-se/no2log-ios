@@ -29,11 +29,11 @@ struct Stats {
 
     // MARK: runs of days
 
-    var longestStreak: Range<Int>? {
+    func longestRun(where test: (Int) -> Bool) -> Range<Int>? {
         var best = 0..<0
         var start = days.lowerBound
         for day in days {
-            guard perDay[day] != nil else {
+            guard test(day) else {
                 start = day + 1
                 continue
             }
@@ -41,6 +41,8 @@ struct Stats {
         }
         return best.isEmpty ? nil : best
     }
+
+    var longestStreak: Range<Int>? { longestRun { perDay[$0] != nil } }
 
     var currentStreak: Int {
         days.reversed().prefix { perDay[$0] != nil }.count

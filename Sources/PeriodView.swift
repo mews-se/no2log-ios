@@ -43,6 +43,7 @@ struct PeriodView: View {
                     between
                     days
                     trend
+                    facts
                     upcoming
                 }
             }
@@ -261,6 +262,15 @@ struct PeriodView: View {
                 .environment(\.timeZone, .gmt)
                 .frame(height: 130)
             }
+        }
+    }
+
+    private var facts: some View {
+        Block(title: "Useless facts", text: "Nobody asked, but here they are.") {
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(Fact.all(stats, day: day, days: { Fmt.days($0, year: severalYears) })) { FactRow(fact: $0) }
+            }
+            .padding(.top, 4)
         }
     }
 

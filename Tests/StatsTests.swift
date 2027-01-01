@@ -68,6 +68,30 @@ final class StatsTests: XCTestCase {
         XCTAssertEqual(s.timetable.joined().reduce(0, +), 2)
     }
 
+    func testUselessFacts() {
+        // two visits on the first day, one a day for the next three, nothing on the fifth of may
+        let s = stats(["2026-05-01T07:31", "2026-05-01T08:30", "2026-05-02T07:31", "2026-05-03T23:58",
+                       "2026-05-04T11:11", "2026-05-06T11:11"], now: "2026-05-07T12:00")
+        XCTAssertEqual(s.missingHours.count, 20)
+        XCTAssertEqual(s.closestToMidnight, wall("2026-05-03T23:58"))
+        XCTAssertEqual(s.longestRunOfOnes, wall("2026-05-02T00:00").day..<wall("2026-05-05T00:00").day)
+        XCTAssertEqual(s.repeats, [wall("2026-05-02T07:31")])
+        XCTAssertEqual(s.encores, 1)
+        XCTAssertEqual(s.oddMinutes, 4)
+        // on a clock with 12 hours as well as one with 24
+        XCTAssertEqual(s.mirrorTimes, [wall("2026-05-04T11:11"), wall("2026-05-06T11:11")])
+        XCTAssertNil(stats(["2026-05-01T23:29"], now: "2026-05-02T12:00").closestToMidnight)
+        let titles = Fact.all(s, day: Fmt.shortDay, days: { Fmt.days($0, year: false) }).map(\.title)
+        XCTAssertTrue(titles.contains("18 min lost to the phone"), "\(titles)")
+    }
+
+    func testWaterInEuropeAndTheUS() {
+        XCTAssertEqual(Fact.water(visits: 1), "6 litres in Europe, 10 in the US")
+        XCTAssertEqual(Fact.water(visits: 49), "294 litres in Europe, 480 in the US")
+        XCTAssertEqual(Fact.water(visits: 50), "2 bathtubs in Europe, 3 in the US")
+        XCTAssertEqual(Fact.water(visits: 626), "25 bathtubs in Europe, 41 in the US")
+    }
+
     func testBarsCoverEmptyMonths() {
         let s = stats(["2026-01-05T08:00", "2026-03-05T08:00"], year: 2026, now: "2026-12-31T12:00")
         let bars = s.bars(by: .month, in: Calendar.wall.dateInterval(of: .year, for: wall("2026-06-01T00:00")))
