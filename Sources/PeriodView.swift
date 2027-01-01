@@ -5,12 +5,22 @@ struct PeriodView: View {
     let period: Period
     private let stats: Stats
     private let previous: Stats?
+    // what one bar in the trend stands for, and the span it covers
+    private let step: Calendar.Component
+    private let span: DateInterval?
+
+    // days or visits before a section has anything to say
+    private static let enough = 3
 
     init(period: Period, stamps: [Stamp]) {
         self.period = period
         stats = Stats(stamps, in: period.interval)
         // per day, so a period still running compares fairly with the one before
         previous = period.previous.map { Stats(stamps, in: $0.interval) }.flatMap { $0.days.count >= 7 ? $0 : nil }
+        // a young log would be a bar or two by the month, so it goes by the day until it covers three of them
+        let young = period.step == .month && stats.days.count <= 62
+        step = young ? .day : period.step
+        span = young ? nil : period.interval
     }
 
     var body: some View {
@@ -27,6 +37,7 @@ struct PeriodView: View {
                     between
                     days
                     trend
+                    upcoming
                 }
             }
             .padding(.horizontal, 20)
@@ -71,7 +82,7 @@ struct PeriodView: View {
     @ViewBuilder
     private var rhythm: some View {
         let rhythm = stats.rhythm
-        if rhythm.times.count >= 4, let window = rhythm.window {
+        if rhythm.times.count >= Self.enough, let window = rhythm.window {
             let half = rhythm.time(by: 0.5)
             Block(title: "First of the day",
                   text: half.map { "By \(Fmt.clock($0)), half of your days have had their first visit." }
@@ -107,7 +118,7 @@ struct PeriodView: View {
                 }
                 .frame(height: 150)
                 Row("Usual window", "\(Fmt.clock(window.lowerBound)) – \(Fmt.clock(window.upperBound))")
-                if let shift = rhythm.weekendShift {
+                if let shift = rhythm.weekendShift, rhythm.times.count >= 7 {
                     Row("Weekends", abs(shift) < 300 ? "same as weekdays"
                         : "\(Fmt.duration(abs(shift))) \(shift > 0 ? "later" : "earlier")")
                 }
@@ -131,7 +142,7 @@ struct PeriodView: View {
         let slots = rows.indices.flatMap { weekday in
             rows[weekday].indices.map { (weekday: weekday, hour: $0, count: rows[weekday][$0]) }
         }
-        if stats.count >= 10, let top = slots.max(by: { $0.count < $1.count }) {
+        if stats.count >= Self.enough, let top = slots.max(by: { $0.count < $1.count }) {
             let alone = slots.filter { $0.count == top.count }.count == 1
             Block(title: "Timetable",
                   text: !alone ? "A dot for every hour of the week, bigger with more visits."
@@ -146,7 +157,7 @@ struct PeriodView: View {
     @ViewBuilder
     private var between: some View {
         let gaps = stats.gaps
-        if gaps.count >= 4, let typical = Stats.median(gaps.map(\.seconds)),
+        if stats.count >= Self.enough, let typical = Stats.median(gaps.map(\.seconds)),
            let longest = gaps.max(by: { $0.seconds < $1.seconds }),
            let shortest = gaps.min(by: { $0.seconds < $1.seconds }) {
             let bins = Waits(gaps.map { $0.seconds / 3600 })
@@ -178,7 +189,7 @@ struct PeriodView: View {
     private var days: some View {
         let spread = stats.daySpread
         let names = ["None", "One", "Two", "Three or more"]
-        if stats.days.count >= 7, let top = spread.indices.max(by: { spread[$0] < spread[$1] }) {
+        if stats.days.count >= Self.enough, let top = spread.indices.max(by: { spread[$0] < spread[$1] }) {
             let alone = spread.filter { $0 == spread[top] }.count == 1
             Block(title: "Days by count",
                   text: !alone ? "How many visits your days had." : ["Days without a visit are the most common.", "One a day is the most common.",
@@ -213,14 +224,14 @@ struct PeriodView: View {
 
     @ViewBuilder
     private var trend: some View {
-        let bars = stats.bars(by: period.step, in: period.interval)
-        let monthly = period.step == .month
-        if bars.filter({ $0.days > 0 }).count >= 3 {
+        let bars = stats.bars(by: step, in: span)
+        let monthly = step == .month
+        if bars.filter({ $0.days > 0 }).count >= Self.enough {
             Block(title: "Trend", text: monthly ? "Visits per day, month for month. The line is the average."
                     : "Visits day for day. The line is the average.") {
                 Chart {
                     ForEach(bars) { bar in
-                        BarMark(x: .value("When", bar.start, unit: period.step, calendar: .wall),
+                        BarMark(x: .value("When", bar.start, unit: step, calendar: .wall),
                                 y: .value("Visits", monthly ? bar.perDay : Double(bar.count)))
                             .foregroundStyle(LinearGradient.amber)
                             .cornerRadius(3)
@@ -247,10 +258,26 @@ struct PeriodView: View {
         }
     }
 
+    // what a period still running has too little for. a finished one never gets it, so says nothing
+    @ViewBuilder
+    private var upcoming: some View {
+        let running = period.interval.map { $0.start <= .wallNow && .wallNow < $0.end } ?? true
+        let missing = [("First of the day", stats.rhythm.times.count, "days"), ("Timetable", stats.count, "visits"),
+                       ("Between visits", stats.count, "visits"), ("Days by count", stats.days.count, "days"),
+                       ("Trend", stats.days.count, "days")].filter { $0.1 < Self.enough }
+        if running, !missing.isEmpty {
+            Block(title: "Still to come", text: "These need a few days to go by.") {
+                ForEach(missing, id: \.0) { title, have, unit in
+                    Row(title, "\(have) of \(Self.enough) \(unit)")
+                }
+            }
+        }
+    }
+
     private func axisDates(_ bars: [Stats.Bar]) -> [Date] {
         // a few bars get a label each, centred between one tick and the next, so the last needs one after it
         if bars.count <= 7, let last = bars.last,
-           let end = Calendar.wall.date(byAdding: period.step, value: 1, to: last.start) {
+           let end = Calendar.wall.date(byAdding: step, value: 1, to: last.start) {
             return bars.map(\.start) + [end]
         }
         let stride = max(bars.count / 4, 1)
@@ -258,7 +285,7 @@ struct PeriodView: View {
     }
 
     private func axisLabel(_ date: Date, of count: Int) -> String {
-        if period.step == .month { return Fmt.shortMonth(date) }
+        if step == .month { return Fmt.shortMonth(date) }
         return count <= 7 ? String(Fmt.weekday(date.weekday).prefix(3)) : Fmt.shortDay(date)
     }
 }
@@ -272,7 +299,7 @@ private struct Waits {
 
     init(_ hours: [Double]) {
         let sorted = hours.sorted()
-        let reach = max(sorted[(sorted.count - 1) * 98 / 100], 1)
+        let reach = max(sorted[(sorted.count * 98 + 99) / 100 - 1], 1)
         let width = [1, 2, 3, 4, 6, 12, 24, 48].first { reach / Double($0) < 16 } ?? 96
         let last = Int(reach) / width
         counts = sorted.reduce(into: Array(repeating: 0, count: last + 1)) { $0[min(Int($1) / width, last)] += 1 }

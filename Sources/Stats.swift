@@ -97,7 +97,7 @@ struct Stats {
 
         // the middle half of the first visits
         var window: ClosedRange<Int>? {
-            guard times.count >= 4 else { return nil }
+            guard times.count >= 3 else { return nil }
             return times[(times.count + 3) / 4 - 1]...times[(times.count * 3 + 3) / 4 - 1]
         }
 
